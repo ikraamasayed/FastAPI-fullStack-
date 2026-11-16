@@ -1,20 +1,28 @@
-from fastapi import FastAPI,Depends,HTTPException
-from model import Product ,ProductUpdate
-from db.database import session,engine
+from fastapi import FastAPI, Depends, HTTPException
+from model import Product, ProductUpdate
+from db.database import session, engine
 import database_models
 from typing import Annotated
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import OAuth2PasswordBearer,OAuth2PasswordRequestForm
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from user_models import User
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = FastAPI()
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+
+# CORS configuration from environment
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=[FRONTEND_URL],
     allow_methods=["*"],
-    allow_headers =["*"]
+    allow_headers=["*"],
 )
 
 database_models.Base.metadata.create_all(bind=engine)
@@ -26,21 +34,23 @@ products = [
     Product(id=4, name="Table", description="A wooden table", price=199.99, quantity=20),
 ]
 
+
 def get_db():
-    db= session()
+    db = session()
     try:
         yield db
     finally:
         db.close()
 
-def init_db ():
+
+def init_db():
     db = session()
     count = db.query(database_models.Product).count()
 
     if count == 0:
         for product in products:
             db.add(database_models.Product(**product.model_dump()))
-            db.commit()
+        db.commit()  # Single commit after loop
 init_db()
 
 
@@ -59,65 +69,45 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
 async def read_users_me(current_user: Annotated[User, Depends(get_current_user)]):
     return current_user
 
+
 @app.get("/products/")
-def get_all_products(db:Session=Depends(get_db)):
-    db_products=db.query(database_models.Product).all()
+def get_all_products(db: Session = Depends(get_db)):
+    db_products = db.query(database_models.Product).all()
     return db_products
 
+
 @app.get("/products/{id}")
-def product_by_id(id:int,db:Session=Depends(get_db)):
-        # for prod in range(len(products)):
-    #     if  products[prod].id == id:
-    #         return products[prod]
-    
-    # for prod in products:
-    #     if prod.id == id:
-    #         return prod
-    # else :
-    #     return "Unable to Reach :("
-    db_product = db.query(database_models.Product).filter(database_models.Product.id==id).first()
+def product_by_id(id: int, db: Session = Depends(get_db)):
+    db_product = db.query(database_models.Product).filter(database_models.Product.id == id).first()
     if db_product:
         return db_product
-    return "not found so far "
+    raise HTTPException(status_code=404, detail="Product not found")
 
-
-# @app.post("/")
-# def add_product(id,name,disc,price,quantity):
-#     Products.id = id 
-#     Products.name = name
-#     Products.discription = disc
-#     Products.price = price
-#     Products.quantity = quantity
-
-#     for index,product in Products:
-#         if product[index] == Products.id :
-#             current_product = product
-#             return current_product 
 
 @app.post("/products/")
-def add_product(product:Product,db:Session=Depends(get_db)):
+def add_product(product: Product, db: Session = Depends(get_db)):
     db.add(database_models.Product(**product.model_dump()))
     db.commit()
     return product
 
+
 @app.patch("/products/{id}")
-def update_product_partial(id: int,product_update: ProductUpdate,db: Session = Depends(get_db)):
-    # Get the product from database
+def update_product_partial(id: int, product_update: ProductUpdate, db: Session = Depends(get_db)):
     db_product = db.query(database_models.Product).filter(database_models.Product.id == id).first()
     if not db_product:
         raise HTTPException(status_code=404, detail="Product NOT Found")
-    # Update only the fields that were provided
     update_data = product_update.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(db_product, field, value)
-    
+
     db.commit()
-    db.refresh(db_product)  # Refresh to get updated data
+    db.refresh(db_product)
     return db_product
 
+
 @app.put("/products/{id}")
-def update_product(id:int,product:Product,db:Session=Depends(get_db)):
-    db_product= db.query(database_models.Product).filter(database_models.Product.id == id).first()
+def update_product(id: int, product: Product, db: Session = Depends(get_db)):
+    db_product = db.query(database_models.Product).filter(database_models.Product.id == id).first()
     if db_product:
         db_product.name = product.name
         db_product.description = product.description
@@ -125,37 +115,14 @@ def update_product(id:int,product:Product,db:Session=Depends(get_db)):
         db_product.quantity = product.quantity
         db.commit()
         return db_product
-    else :
-        return "Product NOT Found"
-
-    # for index in range(len(products)):
-    #     if products[index].id == id:
-    #         products[index] = product
-    #         print(product)
-    #         return product
-    return 'unable to update product :('
+    raise HTTPException(status_code=404, detail="Product NOT Found")
 
 
 @app.delete('/products/{id}')
-def delete_product(id:int,db:Session=Depends(get_db)):
-    db_product= db.query(database_models.Product).filter(database_models.Product.id == id).first()
-    if db_product:    
+def delete_product(id: int, db: Session = Depends(get_db)):
+    db_product = db.query(database_models.Product).filter(database_models.Product.id == id).first()
+    if db_product:
         db.delete(db_product)
         db.commit()
-    else:
-        return "product not found"
-    # for i in range(len(products)):
-    #     if products[i].id ==id:
-    #         del products[i]
-    #         return {'message':'product deleted'} 
-
-    # '''for prod in products:
-    #     if prod.id == id:
-    #         #my logic 
-    #         print(prod) 
-    #         del products[id-1]
-    #         for p in products:
-    #             print(p)'''
-            
-    # return {'message':'product not found :( '}
-    
+        return {"message": "product deleted"}
+    raise HTTPException(status_code=404, detail="Product not found")
