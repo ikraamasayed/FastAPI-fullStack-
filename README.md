@@ -151,3 +151,27 @@ This project represents my initial practical exploration of backend development 
 It is a foundation for further learning and improvement, rather than a finished production application.
 
 **Author:** [Ikraama Sayed](https://github.com/ikraamasayed)
+
+## Contributor Assessment
+
+**Would a new contributor understand this project today?**
+
+**Yes, mostly.** The README provides clear setup instructions, API documentation, project structure overview, and a candid status assessment. A new contributor can:
+- Clone, configure MySQL, and run the backend within minutes
+- Explore endpoints via Swagger UI
+- Understand the codebase structure (models, routes, database)
+
+**Gaps for contributors:**
+- No `CONTRIBUTING.md` or contribution guidelines
+- No issue templates or PR templates
+- Hardcoded database credentials in `db/database.py` (security concern — should use `.env`)
+- Frontend (`frontend/`) exists but isn't documented or verified as working
+- No automated tests or test instructions
+- No Docker setup for easy environment provisioning
+
+**Recommended first steps for a new contributor:**
+1. Fix the hardcoded credentials (move to `.env` with `python-dotenv`)
+2. Add a `CONTRIBUTING.md` with code style, commit conventions, PR process
+3. Verify and document the React frontend integration
+4. Add a basic test suite with `pytest` and `TestClient`
+
