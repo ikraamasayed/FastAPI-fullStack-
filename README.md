@@ -1,177 +1,99 @@
-# Product Inventory Management API
+# Product Inventory API (FastAPI + SQLAlchemy + MySQL)
 
-A beginner-level backend development project built using **FastAPI, SQLAlchemy, Pydantic, and MySQL**.
+A REST API for product records with the usual CRUD set, built while learning backend development. FastAPI handles routing and validation, SQLAlchemy talks to MySQL, Pydantic defines the request and response shapes, and a small React page in `frontend/` calls the API.
 
-The project demonstrates how to build a REST API that manages product records through standard CRUD operations, with MySQL as the persistent data store.
+## Endpoints
 
-> **Project status:** Learning project / prototype. CRUD functionality is implemented, while authentication, error handling, automated testing, and frontend integration require further development.
-
-## Technologies Used
-
-- **Python** – Core programming language
-- **FastAPI** – REST API development
-- **Pydantic** – Request validation and data schemas
-- **SQLAlchemy** – Object-relational mapping (ORM)
-- **MySQL** – Relational database
-- **MySQL Connector/Python** – Database connectivity
-- **Uvicorn** – ASGI development server
-
-## Features
-
-- Create new product records.
-- Retrieve all available products.
-- Retrieve an individual product by ID.
-- Update existing product information.
-- Partially update selected product fields.
-- Delete product records.
-- Automatically create the product table if it does not exist.
-- Insert sample products when the database is empty.
-- Configure CORS for a local frontend origin.
-
-## API Endpoints
-
-| Method | Endpoint | Operation |
+| Method | Path | What it does |
 |---|---|---|
-| GET | `/products/` | Retrieve all products |
-| GET | `/products/{id}` | Retrieve a product |
+| GET | `/products/` | List all products |
+| GET | `/products/{id}` | Get one product |
 | POST | `/products/` | Create a product |
-| PUT | `/products/{id}` | Update a product |
-| PATCH | `/products/{id}` | Partially update a product |
+| PUT | `/products/{id}` | Replace a product |
+| PATCH | `/products/{id}` | Update only the fields sent |
 | DELETE | `/products/{id}` | Delete a product |
-| GET | `/users/me` | Demonstration of bearer-token user dependency |
+| GET | `/users/me` | Demo of a bearer-token dependency |
 
-## What Can Users Do?
+FastAPI's generated docs are at `/docs` (Swagger UI) and `/redoc`.
 
-Clients can interact with the API using HTTP requests to manage product information, including product names, descriptions, prices, and quantities.
+On startup the app creates the products table if it is missing and inserts four sample products when the table is empty.
 
-FastAPI also provides an interactive API documentation interface through Swagger UI, allowing developers to explore and test available endpoints.
+## Stack
 
-## How I Built It
+- Python, FastAPI, Uvicorn
+- SQLAlchemy 2.x with `mysql-connector-python`
+- Pydantic v2 for request models (`model.py`, `user_models.py`)
+- `python-dotenv` for database settings
+- React (Create React App) and axios in `frontend/`
 
-The project was developed incrementally while learning backend development concepts:
+## Layout
 
-1. Created a Python virtual environment and installed the required dependencies.
-2. Set up the FastAPI application and defined API routes.
-3. Created SQLAlchemy database models for product records.
-4. Configured a MySQL database connection and session management.
-5. Created Pydantic models for request validation.
-6. Implemented database initialization and sample data insertion.
-7. Developed GET, POST, PUT, PATCH, and DELETE endpoints.
-8. Added CORS middleware for local frontend communication.
-9. Explored FastAPI's OAuth2 bearer-token dependency mechanism.
+```
+main.py              # app, CORS, routes, seed data
+model.py             # Product and ProductUpdate schemas
+database_models.py   # SQLAlchemy table definition
+user_models.py       # user schema used by the demo endpoint
+db/database.py       # engine and session from environment variables
+frontend/            # React app that calls http://localhost:8000
+requirement.txt      # pinned backend dependencies
+steps.txt            # my build notes, written while learning
+```
 
-## Concepts I Explored
+## Setup
 
-- REST API architecture and HTTP methods.
-- Path parameters and request bodies.
-- Pydantic validation and serialization.
-- SQLAlchemy ORM and database sessions.
-- Dependency injection using FastAPI's `Depends()`.
-- MySQL connectivity and relational database operations.
-- CORS configuration.
-- Basic exploration of OAuth2 bearer-token dependencies.
-
-## Keyboard Shortcuts
-
-This is a backend API project rather than a standalone desktop application. It does not implement custom keyboard shortcuts.
-
-Developers can use Swagger UI to interact with the API through a browser.
-
-## How to Run Locally
-
-### Prerequisites
-
-- Python 3.10+
-- MySQL Server
-- Git
-
-### 1. Clone the repository
+1. Python environment
 
 ```bash
 git clone https://github.com/ikraamasayed/FastAPI-fullStack-.git
 cd FastAPI-fullStack-
-```
-
-### 2. Create and activate a virtual environment
-
-Windows PowerShell:
-
-```powershell
 python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-### 3. Install dependencies
-
-```bash
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirement.txt
 ```
 
-### 4. Configure MySQL
-
-Create a database:
+2. MySQL
 
 ```sql
 CREATE DATABASE telusko;
 ```
 
-Configure the database connection in `db/database.py` with your local MySQL credentials.
+3. Configuration. Copy `.env.example` to `.env` and set your own values:
 
-**Security note:** Move credentials into environment variables before sharing or deploying the project. Do not commit real credentials.
+```env
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=your_password
+DB_NAME=telusko
+FRONTEND_URL=http://localhost:3000
+```
 
-### 5. Start the application
+4. Run
 
 ```bash
 uvicorn main:app --reload
 ```
 
-### 6. Explore the API
+5. Optional frontend
 
-Open:
+```bash
+cd frontend
+npm install
+npm start
+```
 
-- Swagger UI: http://127.0.0.1:8000/docs
-- ReDoc: http://127.0.0.1:8000/redoc
+## Status
 
-## Potential Improvements
+Learning project, not a finished service. What is real: the CRUD endpoints, the SQLAlchemy models, Pydantic validation, the MySQL wiring through environment variables, the seed data, and the Swagger docs. What is not:
 
-- Implement proper JWT-based authentication and authorization.
-- Introduce environment-based configuration using `pydantic-settings`.
-- Improve HTTP status codes and exception handling.
-- Add database constraints and duplicate-record handling.
-- Introduce Alembic for database migrations.
-- Add automated tests using Pytest and FastAPI's TestClient.
-- Improve project structure by separating routes, schemas, services, and database configuration.
-- Verify and integrate a functional frontend.
-- Add Docker support and deployment configuration.
+- **Authentication is a placeholder.** `/users/me` accepts any bearer token and returns a made-up user (`fake_decode_token`). There is no password hashing, no token verification, no user table behind it.
+- **The React frontend is not verified end to end.** It is a Create React App project built alongside a tutorial, it expects the API on `http://localhost:8000`, and I have not tested every screen against this API.
+- **No tests.** No pytest, no TestClient cases.
+- **No migrations.** Tables are created at import time with `create_all`; there is no Alembic setup.
+- The database name in the examples is `telusko`, left over from the tutorial the project was built from.
 
-## Project Status
+## Next steps I would take
 
-This project represents my initial practical exploration of backend development with FastAPI and relational databases.
+Real JWT auth with a users table, pytest tests for each endpoint, Alembic migrations, Docker Compose for the API and MySQL, and a verified frontend.
 
-It is a foundation for further learning and improvement, rather than a finished production application.
-
-**Author:** [Ikraama Sayed](https://github.com/ikraamasayed)
-
-## Contributor Assessment
-
-**Would a new contributor understand this project today?**
-
-**Yes, mostly.** The README provides clear setup instructions, API documentation, project structure overview, and a candid status assessment. A new contributor can:
-- Clone, configure MySQL, and run the backend within minutes
-- Explore endpoints via Swagger UI
-- Understand the codebase structure (models, routes, database)
-
-**Gaps for contributors:**
-- No `CONTRIBUTING.md` or contribution guidelines
-- No issue templates or PR templates
-- Hardcoded database credentials in `db/database.py` (security concern — should use `.env`)
-- Frontend (`frontend/`) exists but isn't documented or verified as working
-- No automated tests or test instructions
-- No Docker setup for easy environment provisioning
-
-**Recommended first steps for a new contributor:**
-1. Fix the hardcoded credentials (move to `.env` with `python-dotenv`)
-2. Add a `CONTRIBUTING.md` with code style, commit conventions, PR process
-3. Verify and document the React frontend integration
-4. Add a basic test suite with `pytest` and `TestClient`
-
+**Author:** [Ikrama Sayed](https://github.com/ikraamasayed)
